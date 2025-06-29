@@ -42,11 +42,11 @@ PNG_BTN = [
 
 
 IMG = [
-    "https://files.catbox.moe/qej5mx.jpg",
-    "https://files.catbox.moe/3u8g3w.jpg",
-    "https://files.catbox.moe/e7q55f.jpg",
-    "https://files.catbox.moe/ezpnd2.jpg",
-    "https://files.catbox.moe/99wj12.jpg",
+    "https://files.catbox.moe/rwfshg.jpg",
+    "https://files.catbox.moe/v7y762.jpg",
+    "https://files.catbox.moe/rwfshg.jpg",
+    "https://files.catbox.moe/v7y762.jpg",
+    "https://files.catbox.moe/do5so1.jpg",
 ]
 
 
@@ -74,7 +74,7 @@ async def ping(client: Client, message: Message):
 
     ms = (datetime.now() - start).microseconds / 1000
     await loda.edit_text(
-        text=f"✦ » ʜᴇʟʟᴏ вᴀвʏ !!\n{(await client.get_me()).mention}  ɪs ᴀʟɪᴠᴇ 🥀 ᴀɴᴅ ᴡᴏʀᴋɪɴɢ ғɪɴᴇ ᴡɪᴛʜ ᴀ ᴘɪɴɢ oғ\n\n**➥** `{ms}` ms\n**➲ ᴄᴘᴜ:** {CPU}\n**➲ ʀᴀᴍ:** {RAM}\n**➲ ᴅɪsᴋ:** {DISK}\n**➲ ᴜᴘᴛɪᴍᴇ »** {UP}\n\n<b>✦ » 𝐏ᴏᴡᴇʀᴇᴅ 𝖡ʏ » [𝖯ᴜʀᴠɪ 𝖡ᴏᴛs](t.me/CRUSH_FOREVER)</b>",
+        text=f"✦ » ʜᴇʟʟᴏ вᴀвʏ !!\n{(await client.get_me()).mention}  ɪs ᴀʟɪᴠᴇ 🥀 ᴀɴᴅ ᴡᴏʀᴋɪɴɢ ғɪɴᴇ ᴡɪᴛʜ ᴀ ᴘɪɴɢ oғ\n\n**➥** `{ms}` ms\n**➲ ᴄᴘᴜ:** {CPU}\n**➲ ʀᴀᴍ:** {RAM}\n**➲ ᴅɪsᴋ:** {DISK}\n**➲ ᴜᴘᴛɪᴍᴇ »** {UP}\n\n<b>✦ » 𝐏ᴏᴡᴇʀᴇᴅ 𝖡ʏ » [𝐇єᴧʀ፝֠֩ᴛʙєᴧᴛ](t.me/l_HEART_BEAT_l)</b>",
         reply_markup=InlineKeyboardMarkup(PNG_BTN),
     )
     if message.chat.type == ChatType.PRIVATE:
