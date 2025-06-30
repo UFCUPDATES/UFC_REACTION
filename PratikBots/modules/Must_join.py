@@ -20,7 +20,7 @@ async def must_join_channel(app: Client, msg: Message):
             try:
                 await msg.reply_photo(
                     photo="https://files.catbox.moe/v7y762.jpg",
-                    caption=(f"**𝐇ᴇʟʟᴏ 𝐁ᴀʙʏ...{msg.from_user.mention},**\n\n**ʏᴏᴜ ɴᴇᴇᴅ ᴛᴏ ᴊᴏɪɴ ᴛʜᴇ [sᴜᴘᴘᴏʀᴛ ᴄʜᴀɴɴᴇʟ]({link}) ᴛᴏ ᴄʜᴇᴀᴋ ᴍʏ ғᴇᴀᴛᴜʀᴇs.**\n\n**ᴀғᴛᴇʀ ᴊᴏɪɴ ᴛʜᴇ ᴄʜᴀɴɴᴇʟ ɢᴏ ʙᴀᴄᴋ ᴛᴏ ᴛʜᴇ ʙᴏᴛ ᴀɴᴅ ᴛʏᴘᴇ /start ᴀɢᴀɪɴ**"),
+                    caption=(f"**𝐇ᴇʟʟᴏ 𝐁ᴀʙʏ...{msg.from_user.mention},**\n\n**ʏᴏᴜ ɴᴇᴇᴅ ᴛᴏ ᴊᴏɪɴ ᴛʜᴇ [sᴜᴘᴘᴏʀᴛ ᴄʜᴀɴɴᴇʟ](https://t.me/FAIRY_TOON_DPZ) ᴛᴏ ᴄʜᴇᴀᴋ ᴍʏ ғᴇᴀᴛᴜʀᴇs.**\n\n**ᴀғᴛᴇʀ ᴊᴏɪɴ ᴛʜᴇ ᴄʜᴀɴɴᴇʟ ɢᴏ ʙᴀᴄᴋ ᴛᴏ ᴛʜᴇ ʙᴏᴛ ᴀɴᴅ ᴛʏᴘᴇ /start ᴀɢᴀɪɴ**"),
                     reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⌯ ᴊᴏɪɴ ᴄʜᴀɴɴᴇʟ ⌯", url=link)]]))
         
                 await msg.stop_propagation()
