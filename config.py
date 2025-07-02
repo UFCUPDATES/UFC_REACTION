@@ -11,6 +11,5 @@ MONGO_URL = getenv("MONGO_URL", None)
 OWNER_ID = int(getenv("OWNER_ID", "8195333063"))
 
 SUPPORT_GRP = "https://t.me/ll_P_U_L_lI"
-UPDATE_CHNL_1 = "ll_KHAYALI_PULAO_ll"     
-UPDATE_CHNL_2 = "FAIRY_TOON_DPZ"          
+UPDATE_CHNL = "ll_KHAYALI_PULAO_ll"            
 OWNER_USERNAME = "l_HEART_BEAT_l"
