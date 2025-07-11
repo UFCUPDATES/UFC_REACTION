@@ -10,6 +10,6 @@ BOT_TOKEN = getenv("BOT_TOKEN", None)
 MONGO_URL = getenv("MONGO_URL", None)
 OWNER_ID = int(getenv("OWNER_ID", "8195333063"))
 
-SUPPORT_GRP = "https://t.me/ll_P_U_L_lI"
-UPDATE_CHNL = "ll_KHAYALI_PULAO_ll"            
+SUPPORT_GRP = "https://t.me/addlist/XHStnNoVPw9lZDll"
+UPDATE_CHNL = "https://t.me/addlist/XHStnNoVPw9lZDll"            
 OWNER_USERNAME = "l_HEART_BEAT_l"
