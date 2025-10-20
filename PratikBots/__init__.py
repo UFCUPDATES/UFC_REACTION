@@ -1,16 +1,23 @@
 import logging
 import time
+import asyncio
+import platform
 from pymongo import MongoClient
 from motor.motor_asyncio import AsyncIOMotorClient as MongoCli
 from pyrogram import Client, filters
 from pyrogram.enums import ParseMode
 import config
-import sys
-import platform
 
-# Only import and install uvloop if not on Windows
+# ✅ Fix: Ensure asyncio event loop exists BEFORE Pyrogram init
+try:
+    asyncio.get_event_loop()
+except RuntimeError:
+    asyncio.set_event_loop(asyncio.new_event_loop())
+
+# ✅ Only install uvloop if not on Windows
 if platform.system() != "Windows":
     import uvloop
+    asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())
     uvloop.install()
 
 SUDOERS = filters.user()
@@ -24,7 +31,8 @@ logging.basicConfig(
 )
 
 logging.getLogger("pyrogram").setLevel(logging.ERROR)
-LOGGER = logging.getLogger(name)
+LOGGER = logging.getLogger(__name__)
+
 boot = time.time()
 mongodb = MongoCli(config.MONGO_URL)
 db = mongodb.Anonymous
@@ -34,12 +42,14 @@ OWNER = config.OWNER_ID
 _boot_ = time.time()
 clonedb = None
 
+
 def dbb():
     global db
     global clonedb
     clonedb = {}
     db = {}
-    
+
+
 def sudo():
     global SUDOERS
     OWNER = config.OWNER_ID
@@ -62,7 +72,9 @@ def sudo():
                 SUDOERS.add(x)
     print(f"Sudoers Loaded.")
 
+
 cloneownerdb = db.clone_owners
+
 
 async def load_clone_owners():
     async for entry in cloneownerdb.find():
@@ -70,21 +82,26 @@ async def load_clone_owners():
         user_id = entry["user_id"]
         CLONE_OWNERS[bot_id] = user_id
 
+
 async def save_clonebot_owner(bot_id, user_id):
     await cloneownerdb.update_one(
         {"bot_id": bot_id},
         {"$set": {"user_id": user_id}},
         upsert=True
     )
+
+
 async def get_clone_owner(bot_id):
     data = await cloneownerdb.find_one({"bot_id": bot_id})
     if data:
         return data["user_id"]
     return None
 
+
 async def delete_clone_owner(bot_id):
     await cloneownerdb.delete_one({"bot_id": bot_id})
     CLONE_OWNERS.pop(bot_id, None)
+
 
 async def save_idclonebot_owner(clone_id, user_id):
     await cloneownerdb.update_one(
@@ -93,16 +110,23 @@ async def save_idclonebot_owner(clone_id, user_id):
         upsert=True
     )
 
+
 async def get_idclone_owner(clone_id):
     data = await cloneownerdb.find_one({"clone_id": clone_id})
     if data:
         return data["user_id"]
     return None
 
-    
+
 class PratikBots(Client):
-    def init(self):
-        super().init(
+    def __init__(self):  # ✅ FIXED: double underscore for constructor
+        # 🧠 Ensure event loop exists for Pyrogram init
+        try:
+            asyncio.get_event_loop()
+        except RuntimeError:
+            asyncio.set_event_loop(asyncio.new_event_loop())
+
+        super().__init__(
             name="PratikBots",
             api_id=config.API_ID,
             api_hash=config.API_HASH,
@@ -117,9 +141,10 @@ class PratikBots(Client):
         self.name = self.me.first_name + " " + (self.me.last_name or "")
         self.username = self.me.username
         self.mention = self.me.mention
-        
+
     async def stop(self):
         await super().stop()
+
 
 def get_readable_time(seconds: int) -> str:
     count = 0
@@ -143,6 +168,7 @@ def get_readable_time(seconds: int) -> str:
     time_list.reverse()
     ping_time += ":".join(time_list)
     return ping_time
-    
+
+
 sudo()
 PratikBots = PratikBots()
