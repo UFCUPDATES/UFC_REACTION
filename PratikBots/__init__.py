@@ -1,8 +1,6 @@
 import logging
-import time
 import asyncio
 import platform
-from pymongo import MongoClient
 from motor.motor_asyncio import AsyncIOMotorClient as MongoCli
 from pyrogram import Client
 from pyrogram.enums import ParseMode
@@ -31,29 +29,31 @@ LOGGER = logging.getLogger("PratikBots")
 mongodb = MongoCli(config.MONGO_URL)
 db = mongodb.Anonymous  # General DB
 cloneownerdb = mongodb.clone_owners  # Clone owners DB
+sudoersdb = mongodb.sudoers  # Sudoers DB
 
 OWNER = config.OWNER_ID
 SUDOERS = set()
 CLONE_OWNERS = {}
 
 # -------------------- Sudoers -------------------- #
-def sudo():
+async def sudo():
     global SUDOERS
     if not config.MONGO_URL:
         SUDOERS.add(OWNER)
     else:
-        sudoersdb = mongodb.sudoers
-        sudoers = sudoersdb.find_one({"sudo": "sudo"})
-        sudoers = [] if not sudoers else sudoers.get("sudoers", [])
+        sudoers_data = await sudoersdb.find_one({"sudo": "sudo"})
+        sudoers_list = [] if not sudoers_data else sudoers_data.get("sudoers", [])
         SUDOERS.add(OWNER)
-        if OWNER not in sudoers:
-            sudoers.append(OWNER)
-        sudoersdb.update_one({"sudo": "sudo"}, {"$set": {"sudoers": sudoers}}, upsert=True)
-        for x in sudoers:
+        if OWNER not in sudoers_list:
+            sudoers_list.append(OWNER)
+        await sudoersdb.update_one(
+            {"sudo": "sudo"},
+            {"$set": {"sudoers": sudoers_list}},
+            upsert=True
+        )
+        for x in sudoers_list:
             SUDOERS.add(x)
         print("✅ Sudoers Loaded.")
-
-sudo()
 
 # -------------------- Clone Owner DB Helpers -------------------- #
 async def save_clonebot_owner(bot_id, user_id):
@@ -85,7 +85,6 @@ async def load_clone_owners():
         LOGGER.error(f"Startup failed while loading clone owners: {e}")
 
 # -------------------- Bot Instance -------------------- #
-# Important: no module should import 'app' at top level to avoid circular imports
 def create_bot():
     return Client(
         name="PratikBots",
@@ -96,13 +95,13 @@ def create_bot():
         in_memory=True
     )
 
-# Initialize bot
 app = create_bot()
 
-# Optional boot function
+# -------------------- Boot Function -------------------- #
 async def _boot_():
     print("PratikBots Booting...")
     await load_clone_owners()
+    await sudo()  # ✅ Async Sudoers load
     await app.start()
     me = await app.get_me()
     print(f"✅ Bot Started as @{me.username}")
