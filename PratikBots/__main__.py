@@ -62,10 +62,14 @@ async def anony_boot():
             LOGGER.error(f"Failed to set bot commands: {ex}")
 
         LOGGER.info(f"@{getattr(PratikBots, 'username', 'Unknown')} started successfully.")
+        
+        # Keep bot running safely
         await idle()
 
     except Exception as ex:
         LOGGER.error(f"Startup failed: {ex}")
+    finally:
+        # Ensure safe bot stop
         try:
             await PratikBots.stop()
         except Exception:
@@ -88,4 +92,9 @@ if __name__ == "__main__":
     try:
         loop.run_until_complete(anony_boot())
     finally:
+        # Cancel all pending tasks to avoid "Task was destroyed but pending"
+        pending = asyncio.all_tasks(loop=loop)
+        for task in pending:
+            task.cancel()
+        loop.run_until_complete(asyncio.gather(*pending, return_exceptions=True))
         loop.close()
