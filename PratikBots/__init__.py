@@ -7,24 +7,12 @@ from pyrogram.enums import ParseMode
 import config
 import sys
 import platform
-import asyncio
-
-# ==========================
-# Fix for "RuntimeError: There is no current event loop"
-# ==========================
-try:
-    asyncio.get_running_loop()
-except RuntimeError:
-    asyncio.set_event_loop(asyncio.new_event_loop())
 
 # Only import and install uvloop if not on Windows
 if platform.system() != "Windows":
     import uvloop
     uvloop.install()
 
-# ==========================
-# Global Variables
-# ==========================
 SUDOERS = filters.user()
 CLONE_OWNERS = {}
 
@@ -36,7 +24,7 @@ logging.basicConfig(
 )
 
 logging.getLogger("pyrogram").setLevel(logging.ERROR)
-LOGGER = logging.getLogger(__name__)
+LOGGER = logging.getLogger(name)
 boot = time.time()
 mongodb = MongoCli(config.MONGO_URL)
 db = mongodb.Anonymous
@@ -46,9 +34,6 @@ OWNER = config.OWNER_ID
 _boot_ = time.time()
 clonedb = None
 
-# ==========================
-# Database Functions
-# ==========================
 def dbb():
     global db
     global clonedb
@@ -114,12 +99,10 @@ async def get_idclone_owner(clone_id):
         return data["user_id"]
     return None
 
-# ==========================
-# Pyrogram Client Class
-# ==========================
+    
 class PratikBots(Client):
-    def __init__(self):
-        super().__init__(
+    def init(self):
+        super().init(
             name="PratikBots",
             api_id=config.API_ID,
             api_hash=config.API_HASH,
@@ -138,9 +121,6 @@ class PratikBots(Client):
     async def stop(self):
         await super().stop()
 
-# ==========================
-# Utility Function
-# ==========================
 def get_readable_time(seconds: int) -> str:
     count = 0
     ping_time = ""
@@ -163,9 +143,6 @@ def get_readable_time(seconds: int) -> str:
     time_list.reverse()
     ping_time += ":".join(time_list)
     return ping_time
-
-# ==========================
-# Run Sudo & Initialize Bot
-# ==========================
+    
 sudo()
 PratikBots = PratikBots()
