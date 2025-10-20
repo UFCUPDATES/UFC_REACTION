@@ -1,4 +1,3 @@
-import sys
 import asyncio
 import importlib
 import threading
@@ -60,6 +59,8 @@ async def anony_boot():
             LOGGER.error(f"Failed to set bot commands: {ex}")
 
         LOGGER.info(f"@{PratikBots.username} started successfully.")
+
+        # Keep bot alive
         await idle()
 
     except Exception as ex:
@@ -69,15 +70,10 @@ async def anony_boot():
         await PratikBots.stop()
         LOGGER.info("Bot stopped.")
 
-def main():
-    # Run Flask in background thread
-    flask_thread = threading.Thread(target=run_flask)
-    flask_thread.daemon = True
-    flask_thread.start()
-
-    # ✅ Use the same loop for everything (avoid asyncio.run)
-    loop = asyncio.get_event_loop()
-    loop.run_until_complete(anony_boot())
 
 if __name__ == "__main__":
-    main()
+    # Flask in a daemon thread
+    threading.Thread(target=run_flask, daemon=True).start()
+
+    # ✅ Run bot safely in Python 3.10+
+    asyncio.run(anony_boot())
