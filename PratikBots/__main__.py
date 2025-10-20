@@ -1,8 +1,8 @@
 import sys
 import asyncio
 import importlib
-from flask import Flask
 import threading
+from flask import Flask
 import config
 from pyrogram import idle
 from pyrogram.types import BotCommand
@@ -10,74 +10,69 @@ from config import OWNER_ID
 from PratikBots import LOGGER, PratikBots, load_clone_owners
 from PratikBots.modules import ALL_MODULES
 from PratikBots.modules.Clone import restart_bots
-import uvloop
 
+# ✅ Fix uvloop + async loop setup
+import platform
+if platform.system() != "Windows":
+    import uvloop
+    uvloop.install()
 
-asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())
+app = Flask(__name__)
 
-# Ensure event loop exists (important for Pyrogram init)
-try:
-    asyncio.get_event_loop()
-except RuntimeError:
-    asyncio.set_event_loop(asyncio.new_event_loop())
+@app.route('/')
+def home():
+    return "Bot is running fine ✅"
+
+def run_flask():
+    app.run(host="0.0.0.0", port=8000)
 
 
 async def anony_boot():
     try:
         await PratikBots.start()
         try:
-            await PratikBots.send_message(int(OWNER_ID), f"**{PratikBots.mention} Is started✅**")
-        except Exception as ex:
-            LOGGER.info(f"@{PratikBots.username} Started, please start the bot from owner id.")
+            await PratikBots.send_message(int(OWNER_ID), f"**{PratikBots.mention} is started ✅**")
+        except Exception:
+            LOGGER.info(f"Bot started, but failed to notify owner.")
 
-        asyncio.create_task(restart_bots())
-
+        # Load clone owners after bot start
         await load_clone_owners()
 
-    except Exception as ex:
-        LOGGER.error(ex)
+        # Start clone restart process
+        asyncio.create_task(restart_bots())
 
-    for all_module in ALL_MODULES:
-        importlib.import_module("PratikBots.modules." + all_module)
-        LOGGER.info(f"Successfully imported : {all_module}")
+        # Import modules AFTER start
+        for all_module in ALL_MODULES:
+            importlib.import_module("PratikBots.modules." + all_module)
+            LOGGER.info(f"Imported module: {all_module}")
 
-    try:
-        await PratikBots.set_bot_commands(
-            commands=[
+        # Set bot commands
+        try:
+            await PratikBots.set_bot_commands([
                 BotCommand("start", "Start the bot"),
                 BotCommand("clone", "Make your own reaction bot"),
-                BotCommand("cloned", "Get List of all cloned bot"),
-                BotCommand("ping", "Check if the bot is alive or dead"),
-                BotCommand("id", "Get users user_id"),
-                BotCommand("stats", "Check bot stats"),
-                BotCommand("gcast", "Broadcast any message to groups/users"),
-            ]
-        )
-        LOGGER.info("Bot commands set successfully.")
+                BotCommand("cloned", "Get cloned bot list"),
+                BotCommand("ping", "Check bot status"),
+                BotCommand("id", "Get user ID"),
+                BotCommand("stats", "Bot stats"),
+                BotCommand("gcast", "Broadcast message"),
+            ])
+            LOGGER.info("Bot commands set successfully.")
+        except Exception as ex:
+            LOGGER.error(f"Failed to set bot commands: {ex}")
+
+        LOGGER.info(f"@{PratikBots.username} started successfully.")
+        await idle()
+
     except Exception as ex:
-        LOGGER.error(f"Failed to set bot commands: {ex}")
-
-    LOGGER.info(f"@{PratikBots.username} Started.")
-    await idle()
-
-
-# Flask App for Heroku
-app = Flask(__name__)
-
-@app.route('/')
-def home():
-    return "Bot is running"
-
-def run_flask():
-    app.run(host="0.0.0.0", port=8000)
+        LOGGER.error(f"Startup failed: {ex}")
 
 
 if __name__ == "__main__":
-    flask_thread = threading.Thread(target=run_flask)
-    flask_thread.start()
+    # Run Flask in background
+    threading.Thread(target=run_flask).start()
 
-    # 🧩 Run asyncio safely
-    loop = asyncio.get_event_loop()
-    loop.run_until_complete(anony_boot())
+    # ✅ Fix: use asyncio.run (auto event loop handling)
+    asyncio.run(anony_boot())
 
-    LOGGER.info("Stopping PratikBots Bot...")
+    LOGGER.info("Stopping PratikBots bot...")
