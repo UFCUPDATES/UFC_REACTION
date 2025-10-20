@@ -29,8 +29,8 @@ LOGGER = logging.getLogger("PratikBots")
 
 # -------------------- MongoDB -------------------- #
 mongodb = MongoCli(config.MONGO_URL)
-db = mongodb.Anonymous  # For general DB
-cloneownerdb = mongodb.clone_owners  # For clone owners
+db = mongodb.Anonymous  # General DB
+cloneownerdb = mongodb.clone_owners  # Clone owners DB
 
 OWNER = config.OWNER_ID
 SUDOERS = set()
@@ -85,21 +85,27 @@ async def load_clone_owners():
         LOGGER.error(f"Startup failed while loading clone owners: {e}")
 
 # -------------------- Bot Instance -------------------- #
-app = Client(
-    name="PratikBots",
-    api_id=config.API_ID,
-    api_hash=config.API_HASH,
-    bot_token=config.BOT_TOKEN,
-    parse_mode=ParseMode.DEFAULT,
-    in_memory=True
-)
+# Important: no module should import 'app' at top level to avoid circular imports
+def create_bot():
+    return Client(
+        name="PratikBots",
+        api_id=config.API_ID,
+        api_hash=config.API_HASH,
+        bot_token=config.BOT_TOKEN,
+        parse_mode=ParseMode.DEFAULT,
+        in_memory=True
+    )
 
-# Optional boot function for startup
+# Initialize bot
+app = create_bot()
+
+# Optional boot function
 async def _boot_():
     print("PratikBots Booting...")
     await load_clone_owners()
     await app.start()
-    print(f"✅ Bot Started as @{(await app.get_me()).username}")
+    me = await app.get_me()
+    print(f"✅ Bot Started as @{me.username}")
 
 # -------------------- Exports -------------------- #
 __all__ = [
