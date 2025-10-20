@@ -10,11 +10,16 @@ from config import OWNER_ID
 from PratikBots import LOGGER, PratikBots, load_clone_owners
 from PratikBots.modules import ALL_MODULES
 from PratikBots.modules.Clone import restart_bots
-
-
 import uvloop
 
+
 asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())
+
+# Ensure event loop exists (important for Pyrogram init)
+try:
+    asyncio.get_event_loop()
+except RuntimeError:
+    asyncio.set_event_loop(asyncio.new_event_loop())
 
 
 async def anony_boot():
@@ -24,11 +29,11 @@ async def anony_boot():
             await PratikBots.send_message(int(OWNER_ID), f"**{PratikBots.mention} Is started✅**")
         except Exception as ex:
             LOGGER.info(f"@{PratikBots.username} Started, please start the bot from owner id.")
-    
+
         asyncio.create_task(restart_bots())
-        
+
         await load_clone_owners()
-        
+
     except Exception as ex:
         LOGGER.error(ex)
 
@@ -36,7 +41,6 @@ async def anony_boot():
         importlib.import_module("PratikBots.modules." + all_module)
         LOGGER.info(f"Successfully imported : {all_module}")
 
-    
     try:
         await PratikBots.set_bot_commands(
             commands=[
@@ -52,13 +56,14 @@ async def anony_boot():
         LOGGER.info("Bot commands set successfully.")
     except Exception as ex:
         LOGGER.error(f"Failed to set bot commands: {ex}")
-    
+
     LOGGER.info(f"@{PratikBots.username} Started.")
-    
     await idle()
 
 
+# Flask App for Heroku
 app = Flask(__name__)
+
 @app.route('/')
 def home():
     return "Bot is running"
@@ -66,9 +71,13 @@ def home():
 def run_flask():
     app.run(host="0.0.0.0", port=8000)
 
+
 if __name__ == "__main__":
     flask_thread = threading.Thread(target=run_flask)
     flask_thread.start()
-    asyncio.get_event_loop().run_until_complete(anony_boot())
+
+    # 🧩 Run asyncio safely
+    loop = asyncio.get_event_loop()
+    loop.run_until_complete(anony_boot())
+
     LOGGER.info("Stopping PratikBots Bot...")
-    
