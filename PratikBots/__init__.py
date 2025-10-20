@@ -69,6 +69,37 @@ def sudo():
 
 cloneownerdb = db.clone_owners
 
+# -------------------- Clone Owner DB Helpers -------------------- #
+async def save_clonebot_owner(bot_id, user_id):
+    await cloneownerdb.update_one(
+        {"bot_id": bot_id},
+        {"$set": {"user_id": user_id}},
+        upsert=True
+    )
+
+async def get_clone_owner(bot_id):
+    data = await cloneownerdb.find_one({"bot_id": bot_id})
+    if data:
+        return data.get("user_id")
+    return None
+
+async def delete_clone_owner(bot_id):
+    await cloneownerdb.delete_one({"bot_id": bot_id})
+    CLONE_OWNERS.pop(bot_id, None)
+
+async def save_idclonebot_owner(clone_id, user_id):
+    await cloneownerdb.update_one(
+        {"clone_id": clone_id},
+        {"$set": {"user_id": user_id}},
+        upsert=True
+    )
+
+async def get_idclone_owner(clone_id):
+    data = await cloneownerdb.find_one({"clone_id": clone_id})
+    if data:
+        return data.get("user_id")
+    return None
+
 async def load_clone_owners():
     try:
         async for entry in cloneownerdb.find():
@@ -110,3 +141,14 @@ class PratikBots(Client):
 # -------------------- Boot -------------------- #
 sudo()
 PratikBots = PratikBots()
+
+# -------------------- Exports -------------------- #
+__all__ = [
+    "PratikBots",
+    "load_clone_owners",
+    "save_clonebot_owner",
+    "get_clone_owner",
+    "delete_clone_owner",
+    "save_idclonebot_owner",
+    "get_idclone_owner",
+]
