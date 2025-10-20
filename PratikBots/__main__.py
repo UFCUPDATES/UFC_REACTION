@@ -12,6 +12,11 @@ from PratikBots.modules import ALL_MODULES
 from PratikBots.modules.Clone import restart_bots
 
 
+import uvloop
+
+asyncio.set_event_loop_policy(asyncio.DefaultEventLoopPolicy())
+
+
 async def anony_boot():
     try:
         await PratikBots.start()
