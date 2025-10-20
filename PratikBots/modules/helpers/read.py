@@ -3,9 +3,9 @@ from PratikBots import PratikBots
 from pyrogram import Client, filters
 
 # ✅ Safe info access even if bot not started yet
-BOT_NAME = getattr(PratikBots, "name", "PratikBot")
-BOT_USERNAME = getattr(PratikBots, "username", "PratikBots")
-BOT_MENTION = getattr(PratikBots, "mention", "@PratikBots")
+BOT_NAME = getattr(PratikBots, "name", "UFC REACTION BOT")
+BOT_USERNAME = getattr(PratikBots, "username", "UFC_REACTION_BOT")
+BOT_MENTION = getattr(PratikBots, "mention", "@UFC_REACTION_BOT")
 
 START = """**✦ » ʜᴇʟʟᴏ ʙᴀʙʏ 🥀**\n\n**✦ » 𝐈 ᴀᴍ ᴀᴜᴛᴏ ʀᴇᴀᴄᴛɪᴏɴ ʙᴏᴛ ғᴏʀ ᴄʜᴀɴɴᴇʟ, ᴘʀɪᴠᴀᴛᴇ ᴀɴᴅ ɢʀᴏᴜᴘ.**\n\n**✦ » 𝖶ɪᴛʜ /clone ᴀɴᴅ ʙʀᴏᴀᴅᴄᴀsᴛ ғᴇᴀᴛᴜʀᴇs.**\n\n**✦ » 𝐏ᴏᴡᴇʀᴇᴅ 𝖡ʏ » [𝐇єᴧʀ፝֠֩ᴛʙєᴧᴛ](t.me/l_HEART_BEAT_l)**"""
 
