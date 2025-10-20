@@ -11,7 +11,7 @@ from PratikBots.modules.Clone import restart_bots
 import config
 from config import OWNER_ID
 
-# Flask setup
+# -------------------- Flask Setup -------------------- #
 app = Flask(__name__)
 
 @app.route('/')
@@ -19,53 +19,68 @@ def home():
     return "Bot is running fine ✅"
 
 def run_flask():
-    app.run(host="0.0.0.0", port=8000)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
 
+# -------------------- Async Boot with Watchdog -------------------- #
 async def anony_boot():
-    try:
-        # Start bot
-        await PratikBots.start()
-
-        # Notify owner
+    while True:  # Auto-restart loop
         try:
-            await PratikBots.send_message(int(OWNER_ID), f"**{getattr(PratikBots, 'mention', 'Bot')} is started ✅**")
-        except Exception:
-            LOGGER.info("Bot started, but failed to notify owner.")
+            # Start bot
+            await PratikBots.start()
 
-        # Load clones
-        await load_clone_owners()
-        asyncio.create_task(restart_bots())
+            # Notify owner
+            try:
+                await PratikBots.send_message(
+                    int(OWNER_ID),
+                    f"**{getattr(PratikBots, 'mention', 'Bot')} is started ✅**"
+                )
+            except Exception:
+                LOGGER.info("Bot started, but failed to notify owner.")
 
-        # Import modules
-        for all_module in ALL_MODULES:
-            importlib.import_module(f"PratikBots.modules.{all_module}")
-            LOGGER.info(f"Imported module: {all_module}")
+            # Load clone owners
+            await load_clone_owners()
+            asyncio.create_task(restart_bots())
 
-        # Set commands
-        try:
-            await PratikBots.set_bot_commands([
-                BotCommand("start", "Start the bot"),
-                BotCommand("clone", "Make your own reaction bot"),
-                BotCommand("cloned", "Get cloned bot list"),
-                BotCommand("ping", "Check bot status"),
-                BotCommand("id", "Get user ID"),
-                BotCommand("stats", "Bot stats"),
-                BotCommand("gcast", "Broadcast message"),
-            ])
+            # Import all modules dynamically
+            for all_module in ALL_MODULES:
+                importlib.import_module(f"PratikBots.modules.{all_module}")
+                LOGGER.info(f"Imported module: {all_module}")
+
+            # Set bot commands
+            try:
+                await PratikBots.set_bot_commands([
+                    BotCommand("start", "Start the bot"),
+                    BotCommand("clone", "Make your own reaction bot"),
+                    BotCommand("cloned", "Get cloned bot list"),
+                    BotCommand("ping", "Check bot status"),
+                    BotCommand("id", "Get user ID"),
+                    BotCommand("stats", "Bot stats"),
+                    BotCommand("gcast", "Broadcast message"),
+                ])
+            except Exception as ex:
+                LOGGER.error(f"Failed to set bot commands: {ex}")
+
+            LOGGER.info(f"@{getattr(PratikBots, 'username', 'Unknown')} started successfully.")
+            
+            # Keep bot running
+            await idle()
+
         except Exception as ex:
-            LOGGER.error(f"Failed to set bot commands: {ex}")
+            LOGGER.error(f"Startup failed: {ex}")
+            await asyncio.sleep(5)  # Wait before restarting
+        finally:
+            try:
+                await PratikBots.stop()
+            except:
+                pass
+            await asyncio.sleep(2)  # Small delay before restart
 
-        LOGGER.info(f"@{getattr(PratikBots, 'username', 'Unknown')} started successfully.")
-        await idle()
-
-    except Exception as ex:
-        LOGGER.error(f"Startup failed: {ex}")
-
+# -------------------- Main -------------------- #
 if __name__ == "__main__":
-    # Flask thread
+    # Flask in background
     threading.Thread(target=run_flask, daemon=True).start()
 
-    # ✅ Fix: create a proper event loop and set it manually
+    # Setup uvloop / asyncio event loop properly
     if platform.system() != "Windows":
         import uvloop
         loop = uvloop.new_event_loop()
