@@ -53,7 +53,7 @@ async def sudo():
         )
         for x in sudoers_list:
             SUDOERS.add(x)
-        print("✅ Sudoers Loaded.")
+        LOGGER.info("✅ Sudoers Loaded.")
 
 # -------------------- Clone Owner DB Helpers -------------------- #
 async def save_clonebot_owner(bot_id, user_id):
@@ -80,7 +80,7 @@ async def load_clone_owners():
             user_id = entry.get("user_id")
             if bot_id and user_id:
                 CLONE_OWNERS[bot_id] = user_id
-        print(f"✅ Loaded {len(CLONE_OWNERS)} clone owners.")
+        LOGGER.info(f"✅ Loaded {len(CLONE_OWNERS)} clone owners.")
     except Exception as e:
         LOGGER.error(f"Startup failed while loading clone owners: {e}")
 
@@ -98,22 +98,25 @@ class PratikBots(Client):
 
     async def start(self):
         await super().start()
-        self.id = self.me.id
-        self.name = self.me.first_name + " " + (self.me.last_name or "")
-        self.username = self.me.username
-        self.mention = self.me.mention
-        
+        me = await self.get_me()
+        self.id = me.id
+        self.name = me.first_name + " " + (me.last_name or "")
+        self.username = me.username
+        self.mention = me.mention
+        LOGGER.info(f"✅ Bot Started as @{self.username}")
+
     async def stop(self):
         await super().stop()
+        LOGGER.info("Bot stopped successfully.")
 
 # -------------------- Boot Function -------------------- #
 async def _boot_():
-    print("PratikBots Booting...")
+    bot = PratikBots()
+    LOGGER.info("PratikBots Booting...")
     await load_clone_owners()
-    await sudo()  # ✅ Async Sudoers load
-    await app.start()
-    me = await app.get_me()
-    print(f"✅ Bot Started as @{me.username}")
+    await sudo()  # Async Sudoers load
+    await bot.start()
+    return bot
 
 # -------------------- Exports -------------------- #
 __all__ = [
