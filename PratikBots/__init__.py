@@ -1,90 +1,105 @@
 import logging
-import asyncio
-import platform
+import time
+from pymongo import MongoClient
 from motor.motor_asyncio import AsyncIOMotorClient as MongoCli
-from pyrogram import Client
+from pyrogram import Client, filters
 from pyrogram.enums import ParseMode
 import config
+import sys
+import platform
 
-# -------------------- UVLoop Setup -------------------- #
+# Only import and install uvloop if not on Windows
 if platform.system() != "Windows":
     import uvloop
     uvloop.install()
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        asyncio.set_event_loop(asyncio.new_event_loop())
 
-# -------------------- Logging -------------------- #
+SUDOERS = filters.user()
+CLONE_OWNERS = {}
+
 logging.basicConfig(
     format="[%(asctime)s - %(levelname)s] - %(name)s - %(message)s",
     datefmt="%d-%b-%y %H:%M:%S",
     handlers=[logging.FileHandler("log.txt"), logging.StreamHandler()],
     level=logging.INFO,
 )
+
 logging.getLogger("pyrogram").setLevel(logging.ERROR)
-LOGGER = logging.getLogger("PratikBots")
-
-# -------------------- MongoDB -------------------- #
+LOGGER = logging.getLogger(__name__)
+boot = time.time()
 mongodb = MongoCli(config.MONGO_URL)
-db = mongodb.Anonymous  # General DB
-cloneownerdb = mongodb.clone_owners  # Clone owners DB
-sudoersdb = mongodb.sudoers  # Sudoers DB
-
+db = mongodb.Anonymous
+mongo = MongoClient(config.MONGO_URL)
+mongodb = mongo.VIP
 OWNER = config.OWNER_ID
-SUDOERS = set()
-CLONE_OWNERS = {}
+_boot_ = time.time()
+clonedb = None
 
-# -------------------- Sudoers -------------------- #
-async def sudo():
+def dbb():
+    global db
+    global clonedb
+    clonedb = {}
+    db = {}
+    
+def sudo():
     global SUDOERS
-    if not config.MONGO_URL:
+    OWNER = config.OWNER_ID
+    if config.MONGO_URL is None:
         SUDOERS.add(OWNER)
     else:
-        sudoers_data = await sudoersdb.find_one({"sudo": "sudo"})
-        sudoers_list = [] if not sudoers_data else sudoers_data.get("sudoers", [])
+        sudoersdb = mongodb.sudoers
+        sudoers = sudoersdb.find_one({"sudo": "sudo"})
+        sudoers = [] if not sudoers else sudoers["sudoers"]
         SUDOERS.add(OWNER)
-        if OWNER not in sudoers_list:
-            sudoers_list.append(OWNER)
-        await sudoersdb.update_one(
-            {"sudo": "sudo"},
-            {"$set": {"sudoers": sudoers_list}},
-            upsert=True
-        )
-        for x in sudoers_list:
-            SUDOERS.add(x)
-        LOGGER.info("✅ Sudoers Loaded.")
+        if OWNER not in sudoers:
+            sudoers.append(OWNER)
+            sudoersdb.update_one(
+                {"sudo": "sudo"},
+                {"$set": {"sudoers": sudoers}},
+                upsert=True,
+            )
+        if sudoers:
+            for x in sudoers:
+                SUDOERS.add(x)
+    print(f"Sudoers Loaded.")
 
-# -------------------- Clone Owner DB Helpers -------------------- #
+cloneownerdb = db.clone_owners
+
+async def load_clone_owners():
+    async for entry in cloneownerdb.find():
+        bot_id = entry["bot_id"]
+        user_id = entry["user_id"]
+        CLONE_OWNERS[bot_id] = user_id
+
 async def save_clonebot_owner(bot_id, user_id):
     await cloneownerdb.update_one(
         {"bot_id": bot_id},
         {"$set": {"user_id": user_id}},
         upsert=True
     )
-
 async def get_clone_owner(bot_id):
     data = await cloneownerdb.find_one({"bot_id": bot_id})
     if data:
-        return data.get("user_id")
+        return data["user_id"]
     return None
 
 async def delete_clone_owner(bot_id):
     await cloneownerdb.delete_one({"bot_id": bot_id})
     CLONE_OWNERS.pop(bot_id, None)
 
-async def load_clone_owners():
-    try:
-        async for entry in cloneownerdb.find():
-            bot_id = entry.get("bot_id")
-            user_id = entry.get("user_id")
-            if bot_id and user_id:
-                CLONE_OWNERS[bot_id] = user_id
-        LOGGER.info(f"✅ Loaded {len(CLONE_OWNERS)} clone owners.")
-    except Exception as e:
-        LOGGER.error(f"Startup failed while loading clone owners: {e}")
+async def save_idclonebot_owner(clone_id, user_id):
+    await cloneownerdb.update_one(
+        {"clone_id": clone_id},
+        {"$set": {"user_id": user_id}},
+        upsert=True
+    )
 
-# -------------------- Bot Instance -------------------- #
+async def get_idclone_owner(clone_id):
+    data = await cloneownerdb.find_one({"clone_id": clone_id})
+    if data:
+        return data["user_id"]
+    return None
+
+    
 class PratikBots(Client):
     def __init__(self):
         super().__init__(
@@ -98,36 +113,36 @@ class PratikBots(Client):
 
     async def start(self):
         await super().start()
-        me = await self.get_me()
-        self.id = me.id
-        self.name = me.first_name + " " + (me.last_name or "")
-        self.username = me.username
-        self.mention = me.mention
-        LOGGER.info(f"✅ Bot Started as @{self.username}")
-
+        self.id = self.me.id
+        self.name = self.me.first_name + " " + (self.me.last_name or "")
+        self.username = self.me.username
+        self.mention = self.me.mention
+        
     async def stop(self):
         await super().stop()
-        LOGGER.info("Bot stopped successfully.")
 
-# -------------------- Boot Function -------------------- #
-async def _boot_():
-    bot = PratikBots()
-    LOGGER.info("PratikBots Booting...")
-    await load_clone_owners()
-    await sudo()  # Async Sudoers load
-    await bot.start()
-    return bot
-
-# -------------------- Exports -------------------- #
-__all__ = [
-    "PratikBots",
-    "_boot_",
-    "CLONE_OWNERS",
-    "SUDOERS",
-    "save_clonebot_owner",
-    "get_clone_owner",
-    "delete_clone_owner",
-    "load_clone_owners",
-    "cloneownerdb",
-    "db"
-]
+def get_readable_time(seconds: int) -> str:
+    count = 0
+    ping_time = ""
+    time_list = []
+    time_suffix_list = ["s", "m", "h", "days"]
+    while count < 4:
+        count += 1
+        if count < 3:
+            remainder, result = divmod(seconds, 60)
+        else:
+            remainder, result = divmod(seconds, 24)
+        if seconds == 0 and remainder == 0:
+            break
+        time_list.append(int(result))
+        seconds = int(remainder)
+    for i in range(len(time_list)):
+        time_list[i] = str(time_list[i]) + time_suffix_list[i]
+    if len(time_list) == 4:
+        ping_time += time_list.pop() + ", "
+    time_list.reverse()
+    ping_time += ":".join(time_list)
+    return ping_time
+    
+sudo()
+PratikBots = PratikBots()
