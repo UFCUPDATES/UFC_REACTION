@@ -8,10 +8,10 @@ import config
 import sys
 import platform
 
-# Only import and install uvloop if not on Windows
-if platform.system() != "Windows":
-    import uvloop
-    uvloop.install()
+# ❌ uvloop disabled
+# if platform.system() != "Windows":
+#     import uvloop
+#     uvloop.install()
 
 SUDOERS = filters.user()
 CLONE_OWNERS = {}
@@ -76,6 +76,7 @@ async def save_clonebot_owner(bot_id, user_id):
         {"$set": {"user_id": user_id}},
         upsert=True
     )
+
 async def get_clone_owner(bot_id):
     data = await cloneownerdb.find_one({"bot_id": bot_id})
     if data:
@@ -99,7 +100,6 @@ async def get_idclone_owner(clone_id):
         return data["user_id"]
     return None
 
-    
 class PratikBots(Client):
     def __init__(self):
         super().__init__(
